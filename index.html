@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#123c45">
+  <title>AquaMisión | Aventura por el agua</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <main class="app">
+    <section id="menu" class="screen screen-menu active">
+      <div class="menu-art" aria-hidden="true">
+        <div class="sun"></div><div class="mountain mountain-back"></div><div class="mountain mountain-front"></div>  
+        <div class="river river-menu"></div>
+        <div class="tree tree-one"><i></i></div><div class="tree tree-two"><i></i></div>
+        <div class="bush bush-one"></div><div class="bush bush-two"></div>
+        <div class="hero-preview"><span class="backpack"></span><span class="head"></span><span class="body"></span><span class="boots"></span></div>
+        <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+      </div>
+      <div class="menu-content">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> AVENTURA ECOLÓGICA</div>
+        <h1>Aqua<span>Misión</span></h1>
+        <p class="subtitle">Cada gota cuenta. ¡Ayuda a proteger el agua!</p>
+        <div class="menu-actions">
+          <button class="btn btn-primary" id="btnJugar"><span>▶</span> JUGAR</button>
+          <button class="btn btn-secondary" id="btnInstrucciones">¿CÓMO JUGAR?</button>
+        </div>
+        <div class="menu-tip"><span>💧</span> Explora · Recolecta · Conserva</div>
+      </div>
+      <div class="menu-bottom">AQUAMISIÓN <span>•</span> CUIDAR EL AGUA ES RESPONSABILIDAD DE TODOS</div>
+    </section>
+
+    <section id="instrucciones" class="screen panel-screen">
+      <div class="panel-card">
+        <div class="panel-kicker">GUÍA DEL EXPLORADOR</div>
+        <h2>¿Cómo jugar?</h2>
+        <p class="panel-lead">Explora tres zonas, reúne gotas de agua y completa tareas para ayudar a cada comunidad y ecosistema.</p>
+        <div class="instruction-grid">
+          <article class="instruction-card">
+            <div class="instruction-icon keyboard">
+              <span class="key">W</span><span class="key-row"><span class="key">A</span><span class="key">S</span><span class="key">D</span></span>
+            </div>
+            <h3>Muévete</h3><p>En PC usa W, A, S, D o las flechas. En teléfono, usa la cruceta táctil que aparece en pantalla.</p>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-icon drop-icon">💧</div>
+            <h3>Recolecta</h3><p>Cada gota vale <b>10 puntos</b> y muestra un consejo arriba sin detener el juego.</p>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-icon obstacle-icon">🌳</div>
+            <h3>Ten cuidado</h3><p>Rodea árboles, rocas y basura. No camines sobre el agua: cruza únicamente por los puentes.</p>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-icon flag-icon">🏆</div>
+            <h3>Haz misiones</h3><p>En PC presiona E. En teléfono toca el botón ACCIÓN cuando estés junto al objeto.</p>
+          </article>
+        </div>
+        <div class="panel-note">Completa las 15 gotas Y todas las tareas de la zona. Las tareas interactivas muestran un aviso cuando puedes presionar E.</div>
+        <button class="btn btn-primary back-button" id="btnVolverMenu">← VOLVER AL MENÚ</button>
+      </div>
+    </section>
+
+
+    <section id="juego" class="screen game-screen">
+      <header class="game-header">
+        <div class="game-brand"><span class="brand-drop">◆</span><div><b>AquaMisión</b><small id="nombreZona">NIVEL 1 · BOSQUE AZUL</small></div></div>
+        <div class="hud-stats">
+          <div class="stat"><span class="stat-icon">💧</span><div><small>GOTAS</small><b><span id="gotas">0</span><i> / 15</i></b></div></div>
+          <div class="stat"><span class="stat-icon">✦</span><div><small>PUNTOS</small><b id="puntos">0</b></div></div>
+        </div>
+        <button class="pause-button" id="btnPausa" aria-label="Pausar juego">Ⅱ</button>
+      </header>
+      <div class="game-objective"><span class="objective-mark">!</span><span id="objetivoTexto">OBJETIVO: gotas de agua + tareas de la zona</span><div class="progress-track"><div id="barraProgreso"></div></div><b id="porcentaje">0%</b></div>
+      <div id="missionStrip" class="mission-strip" aria-label="Misiones de la zona"></div>
+      <div id="overlayConsejo" class="tip-toast" role="status" aria-live="polite">
+        <span class="toast-drop">💧</span>
+        <div class="toast-copy">
+          <strong id="tituloConsejo">CONSEJO PARA CUIDAR EL AGUA</strong>
+          <p id="textoConsejo">Cada gota cuenta. ¡Sigue explorando!</p>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="lienzo" width="960" height="600" aria-label="Escenario del videojuego"></canvas>
+
+        <div id="overlayPausa" class="pause-overlay">
+          <div class="pause-card">
+            <div class="pause-symbol">Ⅱ</div>
+            <h2>Juego en pausa</h2>
+            <p>Tómate un respiro, explorador.</p>
+            <button class="btn btn-primary" id="btnContinuar">CONTINUAR</button>
+            <button class="btn btn-secondary" id="btnReiniciarPausa">REINICIAR</button>
+            <button class="text-button" id="btnSalirPausa">SALIR AL MENÚ</button>
+          </div>
+        </div>
+
+        <div id="interactionPrompt" class="interaction-prompt">Presiona <kbd>E</kbd> para interactuar</div>
+
+        <div id="overlayNivel" class="pause-overlay">
+          <div class="pause-card advice-card">
+            <div class="advice-drop">🌿</div>
+            <div class="panel-kicker">ZONA COMPLETADA</div>
+            <h2 id="tituloNivel">¡Buen trabajo!</h2>
+            <p id="textoNivel">Has recuperado el agua de esta zona.</p>
+            <button class="btn btn-primary" id="btnSiguienteNivel">SIGUIENTE NIVEL →</button>
+            <button class="text-button" id="btnSalirNivel">VOLVER AL MENÚ</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="touchControls" class="touch-controls" aria-label="Controles táctiles del juego">
+        <div class="touch-pad" aria-label="Movimiento">
+          <span class="touch-empty"></span>
+          <button type="button" class="touch-direction" data-move-key="w" aria-label="Mover hacia arriba">▲</button>
+          <span class="touch-empty"></span>
+          <button type="button" class="touch-direction" data-move-key="a" aria-label="Mover a la izquierda">◀</button>
+          <span class="touch-center">●</span>
+          <button type="button" class="touch-direction" data-move-key="d" aria-label="Mover a la derecha">▶</button>
+          <span class="touch-empty"></span>
+          <button type="button" class="touch-direction" data-move-key="s" aria-label="Mover hacia abajo">▼</button>
+          <span class="touch-empty"></span>
+        </div>
+        <button type="button" class="touch-action" id="touchInteract" aria-label="Interactuar">
+          <strong>E</strong><small>ACCIÓN</small>
+        </button>
+      </div>
+      <footer class="game-footer"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> MOVER · <kbd>E</kbd> INTERACTUAR</span><span><i class="live-dot"></i> ¡Cada gota cuenta!</span></footer>
+    </section>
+
+    <section id="victoria" class="screen panel-screen victory-screen">
+      <div class="victory-card">
+        <div class="victory-confetti">✦　💧　✧　🌿　✦</div>
+        <div class="victory-medal">🏆</div>
+        <div class="panel-kicker">MISIÓN COMPLETADA</div>
+        <h2>¡Lo lograste!</h2>
+        <p class="panel-lead">Completaste las tres zonas, resolviste sus tareas y ayudaste a proteger el agua y la naturaleza.</p>
+        <div class="final-score"><small>PUNTUACIÓN FINAL</small><strong id="puntosFinales">150</strong><span> PUNTOS</span></div>
+        <div class="eco-tip"><span>🌎</span><p><b>Un consejo para la vida real</b><br>Cierra la llave mientras te cepillas los dientes. ¡Puedes ahorrar muchos litros de agua!</p></div>
+        <div class="victory-actions"><button class="btn btn-primary" id="btnReiniciar">JUGAR DE NUEVO</button><button class="btn btn-secondary" id="btnMenuVictoria">MENÚ PRINCIPAL</button></div>
+      </div>
+    </section>
+  </main>
+  <script src="juego.js"></script>
+</body>
+</html>
