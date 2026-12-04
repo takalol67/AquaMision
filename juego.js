@@ -685,32 +685,63 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keyup",e=>{teclas[e.key.toLowerCase()]=false;});
 
 
-// Controles táctiles: mantienen pulsada la dirección mientras el dedo sigue sobre el botón.
+// Joystick virtual: la dirección sigue el movimiento del dedo.
 function instalarControlesTactiles(){
-  const botones=document.querySelectorAll("[data-move-key]");
-  botones.forEach(boton=>{
-    const tecla=boton.dataset.moveKey;
-    const soltar=()=>{
-      teclas[tecla]=false;
-      boton.classList.remove("pressed");
-    };
-    boton.addEventListener("pointerdown",evento=>{
-      evento.preventDefault();
-      if(!jugando || pausado) return;
-      teclas[tecla]=true;
-      boton.classList.add("pressed");
-      try{boton.setPointerCapture(evento.pointerId);}catch(error){}
-    });
-    boton.addEventListener("pointerup",soltar);
-    boton.addEventListener("pointercancel",soltar);
-    boton.addEventListener("lostpointercapture",soltar);
-    boton.addEventListener("contextmenu",evento=>evento.preventDefault());
-  });
-
+  const joystick=document.getElementById("touchJoystick");
+  const base=joystick.querySelector(".joystick-base");
+  const palanca=document.getElementById("joystickKnob");
   const accionTactil=document.getElementById("touchInteract");
+  const radio=34;
+  let punteroActivo=null;
+
+  function actualizarJoystick(evento){
+    const rect=base.getBoundingClientRect();
+    const dxInicial=evento.clientX-(rect.left+rect.width/2);
+    const dyInicial=evento.clientY-(rect.top+rect.height/2);
+    const distancia=Math.hypot(dxInicial,dyInicial);
+    const escala=distancia>radio?radio/distancia:1;
+    const dx=dxInicial*escala;
+    const dy=dyInicial*escala;
+    palanca.style.transform=`translate(${dx}px,${dy}px)`;
+
+    const fuerza=Math.hypot(dx,dy)/radio;
+    if(fuerza<0.2){
+      teclas.w=false;teclas.a=false;teclas.s=false;teclas.d=false;
+      return;
+    }
+    const umbral=0.38;
+    teclas.a=dx/radio < -umbral;
+    teclas.d=dx/radio > umbral;
+    teclas.w=dy/radio < -umbral;
+    teclas.s=dy/radio > umbral;
+  }
+
+  function soltarJoystick(){
+    punteroActivo=null;
+    palanca.style.transform="translate(0, 0)";
+    teclas.w=false;teclas.a=false;teclas.s=false;teclas.d=false;
+  }
+
+  joystick.addEventListener("pointerdown",evento=>{
+    evento.preventDefault();
+    if(!jugando||pausado||punteroActivo!==null)return;
+    punteroActivo=evento.pointerId;
+    try{joystick.setPointerCapture(evento.pointerId);}catch(error){}
+    actualizarJoystick(evento);
+  });
+  joystick.addEventListener("pointermove",evento=>{
+    if(evento.pointerId!==punteroActivo)return;
+    evento.preventDefault();
+    actualizarJoystick(evento);
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(tipo=>{
+    joystick.addEventListener(tipo,soltarJoystick);
+  });
+  joystick.addEventListener("contextmenu",evento=>evento.preventDefault());
+
   accionTactil.addEventListener("pointerdown",evento=>{
     evento.preventDefault();
-    if(jugando && !pausado) interactuarConTarea();
+    if(jugando&&!pausado)interactuarConTarea();
     accionTactil.classList.add("pressed");
     try{accionTactil.setPointerCapture(evento.pointerId);}catch(error){}
   });
@@ -735,11 +766,12 @@ document.getElementById("btnMenuVictoria").addEventListener("click",()=>mostrarP
 
 window.addEventListener("blur",()=>{
   teclas={};
-  document.querySelectorAll(".touch-direction.pressed").forEach(b=>b.classList.remove("pressed"));
+  document.getElementById("joystickKnob").style.transform="translate(0, 0)";
 });
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     teclas={};
+    document.getElementById("joystickKnob").style.transform="translate(0, 0)";
     if(jugando && !pausado) pausarJuego();
   }
 });
