@@ -318,11 +318,7 @@ let escalaMovimientoX = 1;
 let escalaMovimientoY = 1;
 
 function actualizarEscalaMovimiento(){
-  if(!ES_DISPOSITIVO_TACTIL){
-    escalaMovimientoX = 1;
-    escalaMovimientoY = 1;
-    return;
-  }
+  // Usa el tamaño visible del canvas en PC y móvil para mantener la misma velocidad visual.
   const rect = lienzo.getBoundingClientRect();
   if(rect.width > 0 && rect.height > 0){
     escalaMovimientoX = ANCHO / rect.width;
@@ -345,12 +341,12 @@ function moverJugador(deltaTiempo = 1000 / 60){
   if(dy<0) jugador.direccion="arriba";
   if(dy>0) jugador.direccion="abajo";
 
-  // El teclado conserva el movimiento original de PC.
-  // Solo el joystick usa el tiempo real y la escala visual del canvas móvil.
-  const factorTiempo=joystickActivo ? deltaTiempo/(1000/60) : 1;
+  // Teclado y joystick usan el mismo tiempo y la misma escala visual.
+  // Así la velocidad no cambia entre PC y móvil ni depende de los Hz de la pantalla.
+  const factorTiempo=deltaTiempo/(1000/60);
   const pasoMovimiento=VELOCIDAD*factorTiempo;
-  const escalaX=joystickActivo ? escalaMovimientoX : 1;
-  const escalaY=joystickActivo ? escalaMovimientoY : 1;
+  const escalaX=escalaMovimientoX;
+  const escalaY=escalaMovimientoY;
   const desplazamientoX=dx*pasoMovimiento*escalaX;
   const desplazamientoY=dy*pasoMovimiento*escalaY;
   const cantidadPasos=Math.max(1,Math.ceil(Math.max(Math.abs(desplazamientoX),Math.abs(desplazamientoY))));
@@ -628,7 +624,7 @@ function bucleJuego(marcaTiempo=0){
   const deltaReal=Math.max(0,marcaTiempo-ultimoTiempo);
   const delta=Math.min(deltaReal,32);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
-  moverJugador(deltaReal);
+  moverJugador(delta);
   recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
 }
