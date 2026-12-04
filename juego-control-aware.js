@@ -12,7 +12,7 @@ const ALTO = lienzo.height;
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD = 1.0;
-const TIEMPOS_DIFICULTAD = { facil: 120, normal: 90, dificil: 60 };
+const TIEMPOS_DIFICULTAD = { facil: 90, normal: 60, dificil: 45 };
 const PUNTOS_POR_SEGUNDO_RESTANTE = 2;
 const ES_DISPOSITIVO_TACTIL =
   window.matchMedia("(pointer: coarse)").matches;
