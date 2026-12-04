@@ -324,11 +324,17 @@ function moverJugador(deltaTiempo = 1000 / 60){
   if(dy>0) jugador.direccion="abajo";
 
   // Se comprueba X e Y por separado para deslizarse junto a los obstáculos.
+  // Los pasos pequeños evitan atravesar obstáculos cuando el móvil pierde FPS.
   const pasoMovimiento=VELOCIDAD*(deltaTiempo/(1000/60));
-  const pruebaX={...jugador,x:jugador.x+dx*pasoMovimiento};
-  if(puedeMoverse(pruebaX)) jugador.x=pruebaX.x;
-  const pruebaY={...jugador,y:jugador.y+dy*pasoMovimiento};
-  if(puedeMoverse(pruebaY)) jugador.y=pruebaY.y;
+  const cantidadPasos=Math.max(1,Math.ceil(pasoMovimiento));
+  const pasoX=dx*pasoMovimiento/cantidadPasos;
+  const pasoY=dy*pasoMovimiento/cantidadPasos;
+  for(let i=0;i<cantidadPasos;i++){
+    const pruebaX={...jugador,x:jugador.x+pasoX};
+    if(puedeMoverse(pruebaX)) jugador.x=pruebaX.x;
+    const pruebaY={...jugador,y:jugador.y+pasoY};
+    if(puedeMoverse(pruebaY)) jugador.y=pruebaY.y;
+  }
 }
 
 // 9. PARTÍCULAS Y CONSEJOS AL RECOLECTAR
@@ -592,7 +598,7 @@ function dibujar(){
 // 13. BUCLE DEL JUEGO
 function bucleJuego(marcaTiempo=0){
   if(!jugando||pausado)return;
-  const delta=Math.min(marcaTiempo-ultimoTiempo,50);
+  const delta=Math.max(0,marcaTiempo-ultimoTiempo);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
   moverJugador(delta);recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
