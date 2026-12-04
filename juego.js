@@ -11,7 +11,7 @@ const ALTO = lienzo.height;
 
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
-const VELOCIDAD = 1.0;
+const VELOCIDAD = 2.0;
 const TAMANO_JUGADOR = 30;
 
 const pantallas = document.querySelectorAll(".screen");
@@ -310,7 +310,8 @@ function crearGotas(){
 }
 
 // 8. MOVIMIENTO Y DIRECCIÓN
-function moverJugador(){
+function moverJugador(delta){
+  const factorTiempo=delta/(1000/60);
   let dx=0,dy=0;
   if(teclas["arrowleft"]||teclas["a"]) dx--;
   if(teclas["arrowright"]||teclas["d"]) dx++;
@@ -324,9 +325,9 @@ function moverJugador(){
   if(dy>0) jugador.direccion="abajo";
 
   // Se comprueba X e Y por separado para deslizarse junto a los obstáculos.
-  const pruebaX={...jugador,x:jugador.x+dx*VELOCIDAD};
+  const pruebaX={...jugador,x:jugador.x+dx*VELOCIDAD*factorTiempo};
   if(puedeMoverse(pruebaX)) jugador.x=pruebaX.x;
-  const pruebaY={...jugador,y:jugador.y+dy*VELOCIDAD};
+  const pruebaY={...jugador,y:jugador.y+dy*VELOCIDAD*factorTiempo};
   if(puedeMoverse(pruebaY)) jugador.y=pruebaY.y;
 }
 
@@ -593,7 +594,7 @@ function bucleJuego(marcaTiempo=0){
   if(!jugando||pausado)return;
   const delta=Math.min(marcaTiempo-ultimoTiempo,32);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
-  moverJugador();recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
+  moverJugador(delta);recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
 }
 
