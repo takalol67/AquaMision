@@ -312,6 +312,25 @@ function crearGotas(){
 }
 
 // 8. MOVIMIENTO Y DIRECCIÓN
+// Escala el movimiento para que se vea igual de rápido aunque el canvas se reduzca en móvil.
+let escalaMovimientoX = 1;
+let escalaMovimientoY = 1;
+
+function actualizarEscalaMovimiento(){
+  if(!ES_DISPOSITIVO_TACTIL){
+    escalaMovimientoX = 1;
+    escalaMovimientoY = 1;
+    return;
+  }
+  const rect = lienzo.getBoundingClientRect();
+  if(rect.width > 0 && rect.height > 0){
+    escalaMovimientoX = ANCHO / rect.width;
+    escalaMovimientoY = ALTO / rect.height;
+  }
+}
+window.addEventListener("resize", actualizarEscalaMovimiento);
+window.addEventListener("orientationchange", actualizarEscalaMovimiento);
+
 function moverJugador(deltaTiempo = 1000 / 60){
   let dx=0,dy=0;
   if(teclas["arrowleft"]||teclas["a"]) dx--;
@@ -329,9 +348,11 @@ function moverJugador(deltaTiempo = 1000 / 60){
   // En teléfonos se compensa la frecuencia de dibujo para mantener la velocidad.
   const factorTiempo=ES_DISPOSITIVO_TACTIL ? deltaTiempo/(1000/60) : 1;
   const pasoMovimiento=VELOCIDAD*factorTiempo;
-  const cantidadPasos=Math.max(1,Math.ceil(pasoMovimiento));
-  const pasoX=dx*pasoMovimiento/cantidadPasos;
-  const pasoY=dy*pasoMovimiento/cantidadPasos;
+  const desplazamientoX=dx*pasoMovimiento*escalaMovimientoX;
+  const desplazamientoY=dy*pasoMovimiento*escalaMovimientoY;
+  const cantidadPasos=Math.max(1,Math.ceil(Math.max(Math.abs(desplazamientoX),Math.abs(desplazamientoY))));
+  const pasoX=desplazamientoX/cantidadPasos;
+  const pasoY=desplazamientoY/cantidadPasos;
   for(let i=0;i<cantidadPasos;i++){
     const pruebaX={...jugador,x:jugador.x+pasoX};
     if(puedeMoverse(pruebaX)) jugador.x=pruebaX.x;
@@ -633,6 +654,7 @@ function iniciarJuego(){
   document.getElementById("overlayConsejo").classList.remove("visible");
   document.getElementById("overlayNivel").classList.remove("visible");
   prepararNivel();mostrarPantalla("juego");
+  actualizarEscalaMovimiento();
   jugando=true;pausado=false;ultimoTiempo=performance.now();
   idAnimacion=requestAnimationFrame(bucleJuego);
 }
