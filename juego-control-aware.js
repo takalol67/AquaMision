@@ -257,6 +257,8 @@ function revisarProgresoNivel(){
   }
   objetivoTexto.textContent="¡Zona completada! Preparando el siguiente destino...";
   if(temporizadorNivel) return;
+  // Congela el reloj y el movimiento en cuanto se completa el objetivo.
+  pausado=true;
   temporizadorNivel=setTimeout(()=>{
     temporizadorNivel=null;
     if(jugando && recolectadas>=TOTAL_GOTAS && todasLasTareasCompletas()) completarNivel();
