@@ -346,7 +346,7 @@ function moverJugador(deltaTiempo = 1000 / 60){
 
   // En PC se conserva el movimiento original por fotograma.
   // En teléfonos se compensa la frecuencia de dibujo para mantener la velocidad.
-  const factorTiempo=deltaTiempo/(1000/60);
+  const factorTiempo=ES_DISPOSITIVO_TACTIL ? deltaTiempo/(1000/60) : 1;
   const pasoMovimiento=VELOCIDAD*factorTiempo;
   const desplazamientoX=dx*pasoMovimiento*escalaMovimientoX;
   const desplazamientoY=dy*pasoMovimiento*escalaMovimientoY;
@@ -625,7 +625,7 @@ function bucleJuego(marcaTiempo=0){
   const deltaReal=Math.max(0,marcaTiempo-ultimoTiempo);
   const delta=Math.min(deltaReal,32);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
-  moverJugador(deltaReal);
+  moverJugador(ES_DISPOSITIVO_TACTIL ? deltaReal : 1000/60);
   recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
 }
