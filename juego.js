@@ -11,7 +11,7 @@ const ALTO = lienzo.height;
 
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
-const VELOCIDAD = 0.5;
+const VELOCIDAD = 1.0;
 const TAMANO_JUGADOR = 30;
 
 const pantallas = document.querySelectorAll(".screen");
@@ -685,37 +685,162 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keyup",e=>{teclas[e.key.toLowerCase()]=false;});
 
 
-// Controles táctiles: mantienen pulsada la dirección mientras el dedo sigue sobre el botón.
+// 16. CONTROLES TÁCTILES
+// Se sustituye la cruceta por un joystick circular que sigue el dedo.
 function instalarControlesTactiles(){
-  const botones=document.querySelectorAll("[data-move-key]");
-  botones.forEach(boton=>{
-    const tecla=boton.dataset.moveKey;
-    const soltar=()=>{
-      teclas[tecla]=false;
-      boton.classList.remove("pressed");
-    };
-    boton.addEventListener("pointerdown",evento=>{
-      evento.preventDefault();
-      if(!jugando || pausado) return;
-      teclas[tecla]=true;
-      boton.classList.add("pressed");
-      try{boton.setPointerCapture(evento.pointerId);}catch(error){}
-    });
-    boton.addEventListener("pointerup",soltar);
-    boton.addEventListener("pointercancel",soltar);
-    boton.addEventListener("lostpointercapture",soltar);
-    boton.addEventListener("contextmenu",evento=>evento.preventDefault());
+  const controles = document.getElementById("touchControls");
+  const accionTactil = document.getElementById("touchInteract");
+  if(!controles || !accionTactil){
+    console.warn("No se encontraron los controles táctiles del juego.");
+    return;
+  }
+  // Reutiliza el espacio de la cruceta existente; no requiere cambiar el HTML.
+  let zonaJoystick = controles.querySelector(".touch-pad");
+  if(!zonaJoystick){
+    zonaJoystick = document.createElement("div");
+    zonaJoystick.className = "touch-pad";
+    controles.insertBefore(zonaJoystick, controles.firstChild);
+  }
+  zonaJoystick.innerHTML = `
+    <div id="joystickVirtual" class="joystick-virtual" role="application" aria-label="Joystick para mover al personaje">
+      <div class="joystick-base">
+        <div id="joystickPalanca" class="joystick-palanca"></div>
+      </div>
+    </div>
+  `;
+  // Los estilos se inyectan desde este archivo para no tener que modificar CSS.
+  if(!document.getElementById("estilosJoystickVirtual")){
+    const estilos = document.createElement("style");
+    estilos.id = "estilosJoystickVirtual";
+    estilos.textContent = `
+      .touch-pad {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        grid-template-rows: 1fr !important;
+        gap: 0 !important;
+        width: clamp(106px, 30vw, 124px) !important;
+        height: clamp(106px, 30vw, 124px) !important;
+        padding: 0 !important;
+        touch-action: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        -webkit-tap-highlight-color: transparent !important;
+      }
+      .joystick-virtual {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .joystick-base {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        border: 3px solid #d5f5e8bb;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 28%, #347f78e8, #123e49f5 72%);
+        box-shadow: inset 0 3px 12px #071f2b88, 0 5px 0 #0c3c43, 0 8px 16px #092b2d55;
+        touch-action: none;
+      }
+      .joystick-base::before {
+        content: "";
+        position: absolute;
+        inset: 17%;
+        border: 1px solid #b7ead066;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .joystick-palanca {
+        position: absolute;
+        z-index: 1;
+        width: 47%;
+        height: 47%;
+        border: 2px solid #e6fff0;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #7ad7bd, #238c88);
+        box-shadow: 0 4px 0 #0b565b, 0 5px 12px #061e2688;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .joystick-virtual:active .joystick-palanca {
+        filter: brightness(1.08);
+      }
+    `;
+    document.head.appendChild(estilos);
+  }
+  const joystick = document.getElementById("joystickVirtual");
+  const base = joystick.querySelector(".joystick-base");
+  const palanca = document.getElementById("joystickPalanca");
+  let punteroActivo = null;
+  function actualizarDireccion(evento){
+    const rect = base.getBoundingClientRect();
+    const centroX = rect.left + rect.width / 2;
+    const centroY = rect.top + rect.height / 2;
+    let dx = evento.clientX - centroX;
+    let dy = evento.clientY - centroY;
+    // Limita el recorrido de la palanca al interior del círculo.
+    const recorridoMaximo = rect.width * 0.29;
+    const distancia = Math.hypot(dx, dy);
+    if(distancia > recorridoMaximo){
+      const escala = recorridoMaximo / distancia;
+      dx *= escala;
+      dy *= escala;
+    }
+    palanca.style.transform = `translate(${dx}px, ${dy}px)`;
+    // Zona muerta en el centro para evitar movimientos involuntarios.
+    const normalX = dx / recorridoMaximo;
+    const normalY = dy / recorridoMaximo;
+    const zonaMuerta = 0.22;
+    teclas.a = normalX < -zonaMuerta;
+    teclas.d = normalX > zonaMuerta;
+    teclas.w = normalY < -zonaMuerta;
+    teclas.s = normalY > zonaMuerta;
+  }
+  function soltarJoystick(){
+    punteroActivo = null;
+    palanca.style.transform = "translate(0, 0)";
+    teclas.w = false;
+    teclas.a = false;
+    teclas.s = false;
+    teclas.d = false;
+  }
+  joystick.addEventListener("pointerdown", evento => {
+    evento.preventDefault();
+    if(!jugando || pausado || punteroActivo !== null) return;
+    punteroActivo = evento.pointerId;
+    try{
+      joystick.setPointerCapture(evento.pointerId);
+    }catch(error){}
+    actualizarDireccion(evento);
   });
-
-  const accionTactil=document.getElementById("touchInteract");
-  accionTactil.addEventListener("pointerdown",evento=>{
+  joystick.addEventListener("pointermove", evento => {
+    if(evento.pointerId !== punteroActivo) return;
+    evento.preventDefault();
+    actualizarDireccion(evento);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(tipo => {
+    joystick.addEventListener(tipo, soltarJoystick);
+  });
+  joystick.addEventListener("contextmenu", evento => evento.preventDefault());
+  // El botón de acción conserva su funcionamiento original.
+  accionTactil.addEventListener("pointerdown", evento => {
     evento.preventDefault();
     if(jugando && !pausado) interactuarConTarea();
     accionTactil.classList.add("pressed");
-    try{accionTactil.setPointerCapture(evento.pointerId);}catch(error){}
+    try{
+      accionTactil.setPointerCapture(evento.pointerId);
+    }catch(error){}
   });
-  ["pointerup","pointercancel","lostpointercapture"].forEach(tipo=>{
-    accionTactil.addEventListener(tipo,()=>accionTactil.classList.remove("pressed"));
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(tipo => {
+    accionTactil.addEventListener(tipo, () => {
+      accionTactil.classList.remove("pressed");
+    });
   });
 }
 instalarControlesTactiles();
