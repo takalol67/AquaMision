@@ -11,7 +11,7 @@ const ALTO = lienzo.height;
 
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
-const VELOCIDAD = 1.5;
+const VELOCIDAD = 1.0;
 const TAMANO_JUGADOR = 30;
 
 const pantallas = document.querySelectorAll(".screen");
