@@ -318,12 +318,23 @@ let escalaMovimientoX = 1;
 let escalaMovimientoY = 1;
 
 function actualizarEscalaMovimiento(){
-  // Usa el tamaño visible del canvas en PC y móvil para mantener la misma velocidad visual.
   const rect = lienzo.getBoundingClientRect();
-  if(rect.width > 0 && rect.height > 0){
-    escalaMovimientoX = ANCHO / rect.width;
-    escalaMovimientoY = ALTO / rect.height;
+
+  if(ES_DISPOSITIVO_TACTIL){
+    // En teléfono se conserva la escala dinámica que ya estaba funcionando bien.
+    if(rect.width > 0 && rect.height > 0){
+      escalaMovimientoX = ANCHO / rect.width;
+      escalaMovimientoY = ALTO / rect.height;
+    }
+    return;
   }
+
+  // En PC no se divide entre el ancho grande del monitor:
+  // se usa una referencia de 375 px, similar al área de juego de un teléfono.
+  // Así el movimiento mantiene una proporción cómoda en pantallas grandes.
+  const escalaBasePC = ANCHO / 375;
+  escalaMovimientoX = escalaBasePC;
+  escalaMovimientoY = escalaBasePC;
 }
 window.addEventListener("resize", actualizarEscalaMovimiento);
 window.addEventListener("orientationchange", actualizarEscalaMovimiento);
