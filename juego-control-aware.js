@@ -14,6 +14,8 @@ const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD = 1.0;
 const TIEMPOS_DIFICULTAD = { facil: 90, normal: 60, dificil: 45 };
 const PUNTOS_POR_SEGUNDO_RESTANTE = 2;
+const MAX_VIDAS = 3;
+const TIEMPO_INVULNERABLE_MS = 1200;
 const ES_DISPOSITIVO_TACTIL =
   window.matchMedia("(pointer: coarse)").matches;
 const TAMANO_JUGADOR = 30;
@@ -29,6 +31,7 @@ const interactionPrompt = document.getElementById("interactionPrompt");
 const objetivoTexto = document.getElementById("objetivoTexto");
 const tiempoTexto = document.getElementById("tiempo");
 const timerStat = document.getElementById("timerStat");
+const vidasTexto = document.getElementById("vidasTexto");
 
 // Cada gota encontrada muestra un consejo. Se usan consejos distintos por nivel.
 const consejos = [
@@ -193,6 +196,8 @@ let idAnimacion = null;
 let dificultadSeleccionada = "normal";
 let tiempoRestante = TIEMPOS_DIFICULTAD.normal;
 let puntosAlIniciarNivel = 0;
+let vidas = MAX_VIDAS;
+let invulnerableHasta = 0;
 
 const jugador = {
   x:55,y:65,ancho:TAMANO_JUGADOR,alto:TAMANO_JUGADOR,
@@ -220,6 +225,22 @@ function actualizarPanelMisiones(){
     </div>`;
   }).join("");
 }
+function formatoTiempo(segundos){
+  const minutos=Math.floor(segundos/60);
+  const resto=segundos%60;
+  return String(minutos)+":"+String(resto).padStart(2,"0");
+}
+
+function actualizarOpcionesDificultad(){
+  document.getElementById("tiempoFacil").textContent=formatoTiempo(TIEMPOS_DIFICULTAD.facil);
+  document.getElementById("tiempoNormal").textContent=formatoTiempo(TIEMPOS_DIFICULTAD.normal);
+  document.getElementById("tiempoDificil").textContent=formatoTiempo(TIEMPOS_DIFICULTAD.dificil);
+}
+
+function actualizarVidas(){
+  vidasTexto.textContent="♥".repeat(vidas)+"♡".repeat(MAX_VIDAS-vidas);
+}
+
 function actualizarCronometro(deltaMilisegundos = 0){
   if(deltaMilisegundos > 0){
     tiempoRestante = Math.max(0, tiempoRestante - deltaMilisegundos / 1000);
@@ -236,16 +257,24 @@ function actualizarCronometro(deltaMilisegundos = 0){
   return tiempoRestante > 0;
 }
 
-function perderNivel(){
+function perderNivel(motivo="tiempo"){
   if(!jugando) return;
 
   detenerJuego();
   document.getElementById("overlayPausa").classList.remove("visible");
   document.getElementById("overlayNivel").classList.remove("visible");
-  document.getElementById("tituloDerrota").textContent = "¡Se acabó el tiempo!";
-  document.getElementById("textoDerrota").textContent =
-    "El tiempo del " + nivel().nombre.toLowerCase() +
-    " terminó antes de completar las 15 gotas y todas las misiones.";
+
+  const porVidas=motivo==="vidas";
+  document.querySelector("#derrota .panel-kicker").textContent =
+    porVidas ? "ENERGÍA AGOTADA" : "TIEMPO AGOTADO";
+  document.querySelector("#derrota .defeat-icon").textContent =
+    porVidas ? "💔" : "⌛";
+  document.getElementById("tituloDerrota").textContent =
+    porVidas ? "¡Te quedaste sin vidas!" : "¡Se acabó el tiempo!";
+  document.getElementById("textoDerrota").textContent = porVidas
+    ? "Los peligros del agua agotaron tu energía. Reintenta la zona y cuida tus tres vidas."
+    : "El tiempo del " + nivel().nombre.toLowerCase() +
+      " terminó antes de completar las 15 gotas y todas las misiones.";
   mostrarPantalla("derrota");
 }
 
@@ -325,10 +354,50 @@ function estaEnAgua(caja){
   return !dentroPuente;
 }
 
+function tocaCharco(caja){
+  const centroX=caja.x+caja.ancho/2;
+  const centroY=caja.y+caja.alto/2;
+
+  return nivel().charcos.some(charco=>{
+    // Amplía ligeramente la elipse para considerar el tamaño del jugador.
+    const radioX=charco.w/2+caja.ancho/2;
+    const radioY=charco.h/2+caja.alto/2;
+    const dx=(centroX-charco.x)/radioX;
+    const dy=(centroY-charco.y)/radioY;
+    return dx*dx+dy*dy<=1;
+  });
+}
+
+function recibirDanio(origen){
+  const ahora=performance.now();
+  if(!jugando||pausado||ahora<invulnerableHasta) return;
+
+  vidas=Math.max(0,vidas-1);
+  invulnerableHasta=ahora+TIEMPO_INVULNERABLE_MS;
+  actualizarVidas();
+
+  const mensaje=origen==="río"
+    ? "¡Cuidado con el río! Perdiste una vida."
+    : "¡Cuidado con el charco! Perdiste una vida.";
+  mostrarAviso("¡RECIBISTE DAÑO!",mensaje,1400);
+
+  if(vidas===0) perderNivel("vidas");
+}
+
 function puedeMoverse(caja){
   const dentro=caja.x>=0&&caja.y>=0&&
     caja.x+caja.ancho<=ANCHO&&caja.y+caja.alto<=ALTO;
-  if(!dentro||estaEnAgua(caja)) return false;
+  if(!dentro) return false;
+
+  if(estaEnAgua(caja)){
+    recibirDanio("río");
+    return false;
+  }
+  if(tocaCharco(caja)){
+    recibirDanio("charco");
+    return false;
+  }
+
   return !obstaculos().some(o=>colisionan(caja,{
     x:o.x+7,y:o.y+7,w:o.w-14,h:o.h-7
   }));
@@ -344,9 +413,10 @@ function crearGotas(){
     const caja={x:g.x-12,y:g.y-12,ancho:24,alto:24};
     const bloqueada=obstaculos().some(o=>colisionan(caja,{x:o.x,y:o.y,w:o.w,h:o.h}));
     const agua=estaEnAgua(caja);
+    const charco=tocaCharco(caja);
     const cercaInicio=Math.hypot(g.x-jugador.x,g.y-jugador.y)<75;
     const cercaOtra=gotas.some(otra=>Math.hypot(otra.x-g.x,otra.y-g.y)<48);
-    if(!bloqueada&&!agua&&!cercaInicio&&!cercaOtra) gotas.push(g);
+    if(!bloqueada&&!agua&&!charco&&!cercaInicio&&!cercaOtra) gotas.push(g);
   }
 }
 
@@ -641,6 +711,9 @@ function pulsoSeguro(v){return v*.25;}
 
 function dibujarJugador(){
   const x=jugador.x,y=jugador.y;
+  const ahora=performance.now();
+  const parpadeando=ahora<invulnerableHasta && Math.floor(ahora/120)%2===0;
+  ctx.globalAlpha=parpadeando?0.35:1;
   const paso=jugador.caminando?Math.sin(tiempo/65)*3:Math.sin(tiempo/260);
   ctx.fillStyle="#244b3b55";ctx.beginPath();ctx.ellipse(x+15,y+28,15,6,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#237b82";ctx.fillRect(x+3,y+11+paso,9,15);
@@ -655,6 +728,7 @@ function dibujarJugador(){
   if(jugador.direccion==="abajo"){ctx.fillRect(x+12,y+8,2,2);ctx.fillRect(x+20,y+8,2,2);}
   if(jugador.direccion==="izquierda")ctx.fillRect(x+9,y+8,2,2);
   if(jugador.direccion==="derecha")ctx.fillRect(x+22,y+8,2,2);
+  ctx.globalAlpha=1;
 }
 function dibujarParticulas(){
   particulas.forEach(p=>{
@@ -674,10 +748,11 @@ function bucleJuego(marcaTiempo=0){
   const delta=Math.min(deltaReal,32);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
   if(!actualizarCronometro(deltaReal)){
-    perderNivel();
+    perderNivel("tiempo");
     return;
   }
   moverJugador(delta);
+  if(!jugando) return;
   recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
 }
@@ -703,6 +778,9 @@ function prepararNivel(){
 function iniciarJuego(dificultad = dificultadSeleccionada){
   dificultadSeleccionada = dificultad;
   detenerJuego();nivelActual=0;puntos=0;
+  vidas=MAX_VIDAS;
+  invulnerableHasta=0;
+  actualizarVidas();
   if(temporizadorConsejo) clearTimeout(temporizadorConsejo);
   if(temporizadorNivel) clearTimeout(temporizadorNivel);
   temporizadorConsejo=null;temporizadorNivel=null;
@@ -725,6 +803,11 @@ function detenerJuego(){
 }
 function reintentarNivel(){
   puntos = puntosAlIniciarNivel;
+  if(vidas===0){
+    vidas=MAX_VIDAS;
+    invulnerableHasta=0;
+    actualizarVidas();
+  }
   detenerJuego();
   document.getElementById("overlayPausa").classList.remove("visible");
   document.getElementById("overlayNivel").classList.remove("visible");
@@ -956,6 +1039,9 @@ function instalarControlesTactiles(){
   });
 }
 instalarControlesTactiles();
+
+actualizarOpcionesDificultad();
+actualizarVidas();
 
 document.getElementById("btnJugar").addEventListener("click",()=>mostrarPantalla("dificultad"));
 document.getElementById("btnDificultadFacil").addEventListener("click",()=>iniciarJuego("facil"));

@@ -49,7 +49,7 @@
           </article>
           <article class="instruction-card">
             <div class="instruction-icon obstacle-icon">🌳</div>
-            <h3>Ten cuidado</h3><p>Rodea árboles, rocas y basura. No camines sobre el agua: cruza únicamente por los puentes.</p>
+            <h3>Ten cuidado</h3><p>Evita el río y los charcos: si los tocas pierdes una vida. Tienes 3 vidas; cruza el río únicamente por los puentes.</p>
           </article>
           <article class="instruction-card">
             <div class="instruction-icon flag-icon">🏆</div>
@@ -71,18 +71,18 @@
         <div class="difficulty-options">
           <button type="button" class="difficulty-option easy" id="btnDificultadFacil">
             <span class="difficulty-name">FÁCIL</span>
-            <strong>2:00</strong>
-            <small>Dos minutos por nivel</small>
+            <strong id="tiempoFacil">--:--</strong>
+            <small>Tiempo por nivel</small>
           </button>
           <button type="button" class="difficulty-option normal" id="btnDificultadNormal">
             <span class="difficulty-name">NORMAL</span>
-            <strong>1:30</strong>
-            <small>Un minuto y medio por nivel</small>
+            <strong id="tiempoNormal">--:--</strong>
+            <small>Tiempo por nivel</small>
           </button>
           <button type="button" class="difficulty-option hard" id="btnDificultadDificil">
             <span class="difficulty-name">DIFÍCIL</span>
-            <strong>1:00</strong>
-            <small>Un minuto por nivel</small>
+            <strong id="tiempoDificil">--:--</strong>
+            <small>Tiempo por nivel</small>
           </button>
         </div>
         <div class="panel-note">El cronómetro se detiene al pausar. ¡El tiempo que te sobre se convierte en puntos extra!</div>
@@ -94,7 +94,8 @@
       <header class="game-header">
         <div class="game-brand"><span class="brand-drop">◆</span><div><b>AquaMisión</b><small id="nombreZona">NIVEL 1 · BOSQUE AZUL</small></div></div>
         <div class="hud-stats">
-          <div class="stat timer-stat" id="timerStat"><span class="stat-icon">⌛</span><div><small>TIEMPO</small><b id="tiempo">02:00</b></div></div>
+          <div class="stat timer-stat" id="timerStat"><span class="stat-icon">⌛</span><div><small>TIEMPO</small><b id="tiempo">01:00</b></div></div>
+          <div class="stat lives-stat"><span class="stat-icon">♥</span><div><small>VIDAS</small><b id="vidasTexto">♥♥♥</b></div></div>
           <div class="stat"><span class="stat-icon">💧</span><div><small>GOTAS</small><b><span id="gotas">0</span><i> / 15</i></b></div></div>
           <div class="stat"><span class="stat-icon">✦</span><div><small>PUNTOS</small><b id="puntos">0</b></div></div>
         </div>

@@ -569,3 +569,19 @@ button { -webkit-tap-highlight-color: transparent; }
   .timer-stat { padding:4px 5px; }
   .timer-stat b { font-size:10px; }
 }
+
+
+/* Vidas del explorador */
+.lives-stat { min-width:76px; }
+.lives-stat .stat-icon { color:#ff7c86; font-size:18px; }
+.lives-stat b {
+  color:#ff8992;
+  font-size:14px;
+  letter-spacing:1px;
+  line-height:1;
+}
+@media(max-width:760px) {
+  .lives-stat { min-width:0; padding:5px 5px; gap:3px; }
+  .lives-stat .stat-icon { display:none; }
+  .lives-stat b { font-size:11px; letter-spacing:0; }
+}
