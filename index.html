@@ -110,16 +110,10 @@
       </div>
 
       <div id="touchControls" class="touch-controls" aria-label="Controles táctiles del juego">
-        <div class="touch-pad" aria-label="Movimiento">
-          <span class="touch-empty"></span>
-          <button type="button" class="touch-direction" data-move-key="w" aria-label="Mover hacia arriba">▲</button>
-          <span class="touch-empty"></span>
-          <button type="button" class="touch-direction" data-move-key="a" aria-label="Mover a la izquierda">◀</button>
-          <span class="touch-center">●</span>
-          <button type="button" class="touch-direction" data-move-key="d" aria-label="Mover a la derecha">▶</button>
-          <span class="touch-empty"></span>
-          <button type="button" class="touch-direction" data-move-key="s" aria-label="Mover hacia abajo">▼</button>
-          <span class="touch-empty"></span>
+        <div id="touchJoystick" class="touch-joystick" role="application" aria-label="Joystick de movimiento">
+          <div class="joystick-base">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
         </div>
         <button type="button" class="touch-action" id="touchInteract" aria-label="Interactuar">
           <strong>E</strong><small>ACCIÓN</small>
