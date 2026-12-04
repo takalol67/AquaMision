@@ -13,7 +13,7 @@ const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD_TECLADO = 1.25;
 const VELOCIDAD_JOYSTICK = 4.5;
-let joystickEnUso = false;
+const ES_DISPOSITIVO_TACTIL = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
 const TAMANO_JUGADOR = 30;
 
 const pantallas = document.querySelectorAll(".screen");
@@ -319,7 +319,7 @@ function moverJugador(delta){
   // Ajustamos el desplazamiento para que la velocidad visual no dependa del tamaño.
   const anchoVisible=lienzo.clientWidth || ANCHO;
   const escalaVisual=ANCHO/anchoVisible;
-  const velocidadBase=joystickEnUso ? VELOCIDAD_JOYSTICK : VELOCIDAD_TECLADO;
+  const velocidadBase=ES_DISPOSITIVO_TACTIL ? VELOCIDAD_JOYSTICK : VELOCIDAD_TECLADO;
   const velocidadActual=velocidadBase*escalaVisual*factorTiempo;
   let dx=0,dy=0;
   if(teclas["arrowleft"]||teclas["a"]) dx--;
@@ -612,7 +612,7 @@ function prepararNivel(){
   const datos=nivel();
   jugador.x=datos.inicio.x;jugador.y=datos.inicio.y;
   jugador.direccion="abajo";jugador.caminando=false;
-  recolectadas=0;teclas={};joystickEnUso=false;particulas=[];
+  recolectadas=0;teclas={};particulas=[];
   tareas=datos.tareas.map(t=>({...t,completada:false}));
   if(temporizadorNivel) clearTimeout(temporizadorNivel);
   temporizadorNivel=null;
@@ -686,7 +686,7 @@ function continuarJuego(){
 // 16. TECLADO Y BOTONES
 document.addEventListener("keydown",e=>{
   const tecla=e.key.toLowerCase();
-  joystickEnUso=false;
+  
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(tecla))e.preventDefault();
   teclas[tecla]=true;
   if(tecla==="e"&&jugando&&!pausado&&!e.repeat) interactuarConTarea();
@@ -729,7 +729,7 @@ function instalarControlesTactiles(){
 
   function soltarJoystick(){
     punteroActivo=null;
-    joystickEnUso=false;
+    
     palanca.style.transform="translate(0, 0)";
     teclas.w=false;teclas.a=false;teclas.s=false;teclas.d=false;
   }
@@ -738,14 +738,14 @@ function instalarControlesTactiles(){
     evento.preventDefault();
     if(!jugando||pausado||punteroActivo!==null)return;
     punteroActivo=evento.pointerId;
-    joystickEnUso=true;
+    
     try{joystick.setPointerCapture(evento.pointerId);}catch(error){}
     actualizarJoystick(evento);
   });
   joystick.addEventListener("pointermove",evento=>{
     if(evento.pointerId!==punteroActivo)return;
     evento.preventDefault();
-    joystickEnUso=true;
+    
     actualizarJoystick(evento);
   });
   ["pointerup","pointercancel","lostpointercapture"].forEach(tipo=>{
@@ -780,13 +780,13 @@ document.getElementById("btnMenuVictoria").addEventListener("click",()=>mostrarP
 
 window.addEventListener("blur",()=>{
   teclas={};
-  joystickEnUso=false;
+  
   document.getElementById("joystickKnob").style.transform="translate(0, 0)";
 });
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     teclas={};
-    joystickEnUso=false;
+    
     document.getElementById("joystickKnob").style.transform="translate(0, 0)";
     if(jugando && !pausado) pausarJuego();
   }
