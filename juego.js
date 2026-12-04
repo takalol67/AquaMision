@@ -13,7 +13,7 @@ const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD = 1.0;
 const ES_DISPOSITIVO_TACTIL =
-  window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  window.matchMedia("(pointer: coarse)").matches;
 const TAMANO_JUGADOR = 30;
 
 const pantallas = document.querySelectorAll(".screen");
