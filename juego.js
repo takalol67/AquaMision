@@ -12,6 +12,8 @@ const ALTO = lienzo.height;
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD = 1.0;
+const ES_DISPOSITIVO_TACTIL =
+  window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 const TAMANO_JUGADOR = 30;
 
 const pantallas = document.querySelectorAll(".screen");
@@ -323,9 +325,10 @@ function moverJugador(deltaTiempo = 1000 / 60){
   if(dy<0) jugador.direccion="arriba";
   if(dy>0) jugador.direccion="abajo";
 
-  // Se comprueba X e Y por separado para deslizarse junto a los obstáculos.
-  // Los pasos pequeños evitan atravesar obstáculos cuando el móvil pierde FPS.
-  const pasoMovimiento=VELOCIDAD*(deltaTiempo/(1000/60));
+  // En PC se conserva el movimiento original por fotograma.
+  // En teléfonos se compensa la frecuencia de dibujo para mantener la velocidad.
+  const factorTiempo=ES_DISPOSITIVO_TACTIL ? deltaTiempo/(1000/60) : 1;
+  const pasoMovimiento=VELOCIDAD*factorTiempo;
   const cantidadPasos=Math.max(1,Math.ceil(pasoMovimiento));
   const pasoX=dx*pasoMovimiento/cantidadPasos;
   const pasoY=dy*pasoMovimiento/cantidadPasos;
@@ -598,9 +601,11 @@ function dibujar(){
 // 13. BUCLE DEL JUEGO
 function bucleJuego(marcaTiempo=0){
   if(!jugando||pausado)return;
-  const delta=Math.max(0,marcaTiempo-ultimoTiempo);
+  const deltaReal=Math.max(0,marcaTiempo-ultimoTiempo);
+  const delta=Math.min(deltaReal,32);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
-  moverJugador(delta);recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
+  moverJugador(ES_DISPOSITIVO_TACTIL ? deltaReal : 1000/60);
+  recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
 }
 
