@@ -12,7 +12,7 @@ const ALTO = lienzo.height;
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD_TECLADO = 1.25;
-const VELOCIDAD_JOYSTICK = 2.2;
+const VELOCIDAD_JOYSTICK = 4.5;
 let joystickEnUso = false;
 const TAMANO_JUGADOR = 30;
 
