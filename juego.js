@@ -179,6 +179,7 @@ let pausado = false;
 let temporizadorConsejo = null;
 let temporizadorNivel = null;
 let teclas = {};
+let joystickActivo = false;
 let gotas = [];
 let tareas = [];
 let particulas = [];
@@ -344,12 +345,14 @@ function moverJugador(deltaTiempo = 1000 / 60){
   if(dy<0) jugador.direccion="arriba";
   if(dy>0) jugador.direccion="abajo";
 
-  // En PC se conserva el movimiento original por fotograma.
-  // En teléfonos se compensa la frecuencia de dibujo para mantener la velocidad.
-  const factorTiempo=deltaTiempo/(1000/60);
+  // El teclado conserva el movimiento original de PC.
+  // Solo el joystick usa el tiempo real y la escala visual del canvas móvil.
+  const factorTiempo=joystickActivo ? deltaTiempo/(1000/60) : 1;
   const pasoMovimiento=VELOCIDAD*factorTiempo;
-  const desplazamientoX=dx*pasoMovimiento*escalaMovimientoX;
-  const desplazamientoY=dy*pasoMovimiento*escalaMovimientoY;
+  const escalaX=joystickActivo ? escalaMovimientoX : 1;
+  const escalaY=joystickActivo ? escalaMovimientoY : 1;
+  const desplazamientoX=dx*pasoMovimiento*escalaX;
+  const desplazamientoY=dy*pasoMovimiento*escalaY;
   const cantidadPasos=Math.max(1,Math.ceil(Math.max(Math.abs(desplazamientoX),Math.abs(desplazamientoY))));
   const pasoX=desplazamientoX/cantidadPasos;
   const pasoY=desplazamientoY/cantidadPasos;
@@ -635,7 +638,7 @@ function prepararNivel(){
   const datos=nivel();
   jugador.x=datos.inicio.x;jugador.y=datos.inicio.y;
   jugador.direccion="abajo";jugador.caminando=false;
-  recolectadas=0;teclas={};particulas=[];
+  recolectadas=0;teclas={};joystickActivo=false;particulas=[];
   tareas=datos.tareas.map(t=>({...t,completada:false}));
   if(temporizadorNivel) clearTimeout(temporizadorNivel);
   temporizadorNivel=null;
@@ -711,6 +714,7 @@ function continuarJuego(){
 document.addEventListener("keydown",e=>{
   const tecla=e.key.toLowerCase();
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(tecla))e.preventDefault();
+  if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(tecla)) joystickActivo=false;
   teclas[tecla]=true;
   if(tecla==="e"&&jugando&&!pausado&&!e.repeat) interactuarConTarea();
   if(tecla==="escape"&&jugando&&!pausado)pausarJuego();
@@ -838,6 +842,7 @@ function instalarControlesTactiles(){
   }
   function soltarJoystick(){
     punteroActivo = null;
+    joystickActivo = false;
     palanca.style.transform = "translate(0, 0)";
     teclas.w = false;
     teclas.a = false;
@@ -848,6 +853,7 @@ function instalarControlesTactiles(){
     evento.preventDefault();
     if(!jugando || pausado || punteroActivo !== null) return;
     punteroActivo = evento.pointerId;
+    joystickActivo = true;
     try{
       joystick.setPointerCapture(evento.pointerId);
     }catch(error){}
@@ -894,11 +900,13 @@ document.getElementById("btnMenuVictoria").addEventListener("click",()=>mostrarP
 
 window.addEventListener("blur",()=>{
   teclas={};
+  joystickActivo=false;
   document.querySelectorAll(".touch-direction.pressed").forEach(b=>b.classList.remove("pressed"));
 });
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     teclas={};
+    joystickActivo=false;
     if(jugando && !pausado) pausarJuego();
   }
 });
