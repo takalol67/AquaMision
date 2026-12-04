@@ -12,6 +12,8 @@ const ALTO = lienzo.height;
 const TOTAL_GOTAS = 15;
 const PUNTOS_POR_GOTA = 10;
 const VELOCIDAD = 1.0;
+const TIEMPOS_DIFICULTAD = { facil: 120, normal: 90, dificil: 60 };
+const PUNTOS_POR_SEGUNDO_RESTANTE = 2;
 const ES_DISPOSITIVO_TACTIL =
   window.matchMedia("(pointer: coarse)").matches;
 const TAMANO_JUGADOR = 30;
@@ -25,6 +27,8 @@ const nombreZona = document.getElementById("nombreZona");
 const missionStrip = document.getElementById("missionStrip");
 const interactionPrompt = document.getElementById("interactionPrompt");
 const objetivoTexto = document.getElementById("objetivoTexto");
+const tiempoTexto = document.getElementById("tiempo");
+const timerStat = document.getElementById("timerStat");
 
 // Cada gota encontrada muestra un consejo. Se usan consejos distintos por nivel.
 const consejos = [
@@ -186,6 +190,9 @@ let particulas = [];
 let tiempo = 0;
 let ultimoTiempo = 0;
 let idAnimacion = null;
+let dificultadSeleccionada = "normal";
+let tiempoRestante = TIEMPOS_DIFICULTAD.normal;
+let puntosAlIniciarNivel = 0;
 
 const jugador = {
   x:55,y:65,ancho:TAMANO_JUGADOR,alto:TAMANO_JUGADOR,
@@ -213,6 +220,35 @@ function actualizarPanelMisiones(){
     </div>`;
   }).join("");
 }
+function actualizarCronometro(deltaMilisegundos = 0){
+  if(deltaMilisegundos > 0){
+    tiempoRestante = Math.max(0, tiempoRestante - deltaMilisegundos / 1000);
+  }
+
+  const segundosTotales = Math.ceil(tiempoRestante);
+  const minutos = Math.floor(segundosTotales / 60);
+  const segundos = segundosTotales % 60;
+
+  tiempoTexto.textContent =
+    String(minutos).padStart(2,"0") + ":" + String(segundos).padStart(2,"0");
+
+  timerStat.classList.toggle("urgent", segundosTotales <= 10);
+  return tiempoRestante > 0;
+}
+
+function perderNivel(){
+  if(!jugando) return;
+
+  detenerJuego();
+  document.getElementById("overlayPausa").classList.remove("visible");
+  document.getElementById("overlayNivel").classList.remove("visible");
+  document.getElementById("tituloDerrota").textContent = "¡Se acabó el tiempo!";
+  document.getElementById("textoDerrota").textContent =
+    "El tiempo del " + nivel().nombre.toLowerCase() +
+    " terminó antes de completar las 15 gotas y todas las misiones.";
+  mostrarPantalla("derrota");
+}
+
 function revisarProgresoNivel(){
   if(recolectadas<TOTAL_GOTAS) return;
   if(!todasLasTareasCompletas()){
@@ -635,6 +671,10 @@ function bucleJuego(marcaTiempo=0){
   const deltaReal=Math.max(0,marcaTiempo-ultimoTiempo);
   const delta=Math.min(deltaReal,32);
   ultimoTiempo=marcaTiempo;tiempo+=delta;
+  if(!actualizarCronometro(deltaReal)){
+    perderNivel();
+    return;
+  }
   moverJugador(delta);
   recolectarGotas();recolectarBasura();actualizarPromptInteraccion();actualizarParticulas();dibujar();
   if(jugando&&!pausado)idAnimacion=requestAnimationFrame(bucleJuego);
@@ -646,6 +686,9 @@ function prepararNivel(){
   jugador.x=datos.inicio.x;jugador.y=datos.inicio.y;
   jugador.direccion="abajo";jugador.caminando=false;
   recolectadas=0;teclas={};joystickActivo=false;particulas=[];
+  puntosAlIniciarNivel = puntos;
+  tiempoRestante = TIEMPOS_DIFICULTAD[dificultadSeleccionada];
+  actualizarCronometro(0);
   tareas=datos.tareas.map(t=>({...t,completada:false}));
   if(temporizadorNivel) clearTimeout(temporizadorNivel);
   temporizadorNivel=null;
@@ -655,7 +698,8 @@ function prepararNivel(){
   nombreZona.textContent=datos.nombre;
   dibujar();
 }
-function iniciarJuego(){
+function iniciarJuego(dificultad = dificultadSeleccionada){
+  dificultadSeleccionada = dificultad;
   detenerJuego();nivelActual=0;puntos=0;
   if(temporizadorConsejo) clearTimeout(temporizadorConsejo);
   if(temporizadorNivel) clearTimeout(temporizadorNivel);
@@ -677,17 +721,36 @@ function detenerJuego(){
   if(idAnimacion!==null)cancelAnimationFrame(idAnimacion);
   idAnimacion=null;
 }
+function reintentarNivel(){
+  puntos = puntosAlIniciarNivel;
+  detenerJuego();
+  document.getElementById("overlayPausa").classList.remove("visible");
+  document.getElementById("overlayNivel").classList.remove("visible");
+  prepararNivel();
+  mostrarPantalla("juego");
+  actualizarEscalaMovimiento();
+  jugando=true;pausado=false;ultimoTiempo=performance.now();
+  idAnimacion=requestAnimationFrame(bucleJuego);
+}
+
 function completarNivel(){
   pausado=true;
   if(temporizadorConsejo) clearTimeout(temporizadorConsejo);
   temporizadorConsejo=null;
   document.getElementById("overlayConsejo").classList.remove("visible");
+
+  const puntosExtra = Math.floor(tiempoRestante) * PUNTOS_POR_SEGUNDO_RESTANTE;
+  puntos += puntosExtra;
+  actualizarMarcador();
+
   if(nivelActual===niveles.length-1){
     ganar();
     return;
   }
   document.getElementById("tituloNivel").textContent=`¡${nivel().nombre.split("·")[1].trim()} recuperado!`;
-  document.getElementById("textoNivel").textContent="Recolectaste las 15 gotas y completaste todas las tareas de esta zona. ¡Buen trabajo! Prepárate para el siguiente destino." ;
+  document.getElementById("textoNivel").textContent =
+    "Recolectaste las 15 gotas y completaste todas las tareas. ¡Buen trabajo! " +
+    "Ganaste " + puntosExtra + " puntos extra por el tiempo restante.";
   document.getElementById("btnSiguienteNivel").textContent="SIGUIENTE NIVEL →";
   document.getElementById("overlayNivel").classList.add("visible");
 }
@@ -892,7 +955,11 @@ function instalarControlesTactiles(){
 }
 instalarControlesTactiles();
 
-document.getElementById("btnJugar").addEventListener("click",iniciarJuego);
+document.getElementById("btnJugar").addEventListener("click",()=>mostrarPantalla("dificultad"));
+document.getElementById("btnDificultadFacil").addEventListener("click",()=>iniciarJuego("facil"));
+document.getElementById("btnDificultadNormal").addEventListener("click",()=>iniciarJuego("normal"));
+document.getElementById("btnDificultadDificil").addEventListener("click",()=>iniciarJuego("dificil"));
+document.getElementById("btnVolverDificultad").addEventListener("click",()=>mostrarPantalla("menu"));
 document.getElementById("btnInstrucciones").addEventListener("click",()=>mostrarPantalla("instrucciones"));
 document.getElementById("btnVolverMenu").addEventListener("click",()=>mostrarPantalla("menu"));
 document.getElementById("btnPausa").addEventListener("click",pausarJuego);
@@ -903,6 +970,8 @@ document.getElementById("btnSiguienteNivel").addEventListener("click",siguienteN
 document.getElementById("btnSalirNivel").addEventListener("click",()=>{detenerJuego();mostrarPantalla("menu");});
 document.getElementById("btnReiniciar").addEventListener("click",iniciarJuego);
 document.getElementById("btnMenuVictoria").addEventListener("click",()=>mostrarPantalla("menu"));
+document.getElementById("btnReintentarNivel").addEventListener("click",reintentarNivel);
+document.getElementById("btnMenuDerrota").addEventListener("click",()=>{detenerJuego();mostrarPantalla("menu");});
 
 
 window.addEventListener("blur",()=>{

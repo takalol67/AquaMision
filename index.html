@@ -62,10 +62,39 @@
     </section>
 
 
+
+    <section id="dificultad" class="screen panel-screen difficulty-screen">
+      <div class="panel-card difficulty-card">
+        <div class="panel-kicker">PREPARA TU AVENTURA</div>
+        <h2>Elige tu dificultad</h2>
+        <p class="panel-lead">Completa las 15 gotas y todas las misiones antes de que termine el tiempo de cada nivel.</p>
+        <div class="difficulty-options">
+          <button type="button" class="difficulty-option easy" id="btnDificultadFacil">
+            <span class="difficulty-name">FÁCIL</span>
+            <strong>2:00</strong>
+            <small>Dos minutos por nivel</small>
+          </button>
+          <button type="button" class="difficulty-option normal" id="btnDificultadNormal">
+            <span class="difficulty-name">NORMAL</span>
+            <strong>1:30</strong>
+            <small>Un minuto y medio por nivel</small>
+          </button>
+          <button type="button" class="difficulty-option hard" id="btnDificultadDificil">
+            <span class="difficulty-name">DIFÍCIL</span>
+            <strong>1:00</strong>
+            <small>Un minuto por nivel</small>
+          </button>
+        </div>
+        <div class="panel-note">El cronómetro se detiene al pausar. ¡El tiempo que te sobre se convierte en puntos extra!</div>
+        <button class="text-button back-button" id="btnVolverDificultad">← VOLVER AL MENÚ</button>
+      </div>
+    </section>
+
     <section id="juego" class="screen game-screen">
       <header class="game-header">
         <div class="game-brand"><span class="brand-drop">◆</span><div><b>AquaMisión</b><small id="nombreZona">NIVEL 1 · BOSQUE AZUL</small></div></div>
         <div class="hud-stats">
+          <div class="stat timer-stat" id="timerStat"><span class="stat-icon">⌛</span><div><small>TIEMPO</small><b id="tiempo">02:00</b></div></div>
           <div class="stat"><span class="stat-icon">💧</span><div><small>GOTAS</small><b><span id="gotas">0</span><i> / 15</i></b></div></div>
           <div class="stat"><span class="stat-icon">✦</span><div><small>PUNTOS</small><b id="puntos">0</b></div></div>
         </div>
@@ -138,6 +167,19 @@
         <div class="final-score"><small>PUNTUACIÓN FINAL</small><strong id="puntosFinales">150</strong><span> PUNTOS</span></div>
         <div class="eco-tip"><span>🌎</span><p><b>Un consejo para la vida real</b><br>Cierra la llave mientras te cepillas los dientes. ¡Puedes ahorrar muchos litros de agua!</p></div>
         <div class="victory-actions"><button class="btn btn-primary" id="btnReiniciar">JUGAR DE NUEVO</button><button class="btn btn-secondary" id="btnMenuVictoria">MENÚ PRINCIPAL</button></div>
+      </div>
+    </section>
+
+    <section id="derrota" class="screen panel-screen defeat-screen">
+      <div class="defeat-card">
+        <div class="defeat-icon">⌛</div>
+        <div class="panel-kicker">TIEMPO AGOTADO</div>
+        <h2 id="tituloDerrota">¡Se acabó el tiempo!</h2>
+        <p class="panel-lead" id="textoDerrota">No completaste las misiones de esta zona antes de que terminara el cronómetro.</p>
+        <div class="victory-actions">
+          <button class="btn btn-primary" id="btnReintentarNivel">REINTENTAR NIVEL</button>
+          <button class="btn btn-secondary" id="btnMenuDerrota">VOLVER AL MENÚ</button>
+        </div>
       </div>
     </section>
   </main>
